@@ -6,6 +6,8 @@ use std::ops::{Deref, DerefMut};
 pub struct BooleanShape {
     pub shape: Shape,
     pub new_edges: Vec<Edge>,
+    /// Whether the underlying OCCT boolean operation reported `IsDone()`.
+    pub is_done: bool,
 }
 
 impl Deref for BooleanShape {

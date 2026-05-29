@@ -76,8 +76,9 @@ impl Solid {
         }
 
         let shape = Shape::from_shape(cut_operation.pin_mut().Shape());
+        let is_done = cut_operation.IsDone();
 
-        BooleanShape { shape, new_edges }
+        BooleanShape { shape, new_edges, is_done }
     }
 
     #[must_use]
@@ -97,8 +98,9 @@ impl Solid {
         }
 
         let shape = Shape::from_shape(fuse_operation.pin_mut().Shape());
+        let is_done = fuse_operation.IsDone();
 
-        BooleanShape { shape, new_edges }
+        BooleanShape { shape, new_edges, is_done }
     }
 
     #[must_use]
@@ -118,8 +120,9 @@ impl Solid {
         }
 
         let shape = Shape::from_shape(fuse_operation.pin_mut().Shape());
+        let is_done = fuse_operation.IsDone();
 
-        BooleanShape { shape, new_edges }
+        BooleanShape { shape, new_edges, is_done }
     }
 
     /// Purposefully underpowered for now, this simply takes a list of points,

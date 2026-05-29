@@ -2,7 +2,8 @@ use crate::{
     mesh::{Mesh, Mesher},
     primitives::{
         make_axis_1, make_axis_2, make_dir, make_point, make_point2d, make_vec, BooleanShape,
-        Compound, Edge, EdgeIterator, Face, FaceIterator, ShapeType, Shell, Solid, Vertex, Wire,
+        Compound, Edge, EdgeIterator, Face, FaceIterator, ShapeType, Shell, Solid, SolidIterator,
+        Vertex, Wire,
     },
     Error,
 };
@@ -499,8 +500,9 @@ impl Shape {
         }
 
         let shape = Self::from_shape(cut_operation.pin_mut().Shape());
+        let is_done = cut_operation.IsDone();
 
-        BooleanShape { shape, new_edges }
+        BooleanShape { shape, new_edges, is_done }
     }
 
     pub fn read_step(path: impl AsRef<Path>) -> Result<Self, Error> {
@@ -641,8 +643,9 @@ impl Shape {
         }
 
         let shape = Self::from_shape(fuse_operation.pin_mut().Shape());
+        let is_done = fuse_operation.IsDone();
 
-        BooleanShape { shape, new_edges }
+        BooleanShape { shape, new_edges, is_done }
     }
 
     #[must_use]
@@ -659,8 +662,9 @@ impl Shape {
         }
 
         let shape = Self::from_shape(fuse_operation.pin_mut().Shape());
+        let is_done = fuse_operation.IsDone();
 
-        BooleanShape { shape, new_edges }
+        BooleanShape { shape, new_edges, is_done }
     }
 
     pub fn write_stl<P: AsRef<Path>>(&self, path: P) -> Result<(), Error> {
@@ -729,6 +733,31 @@ impl Shape {
             ffi::top_abs::TopAbs_ShapeEnum::TopAbs_FACE,
         );
         FaceIterator { explorer }
+    }
+
+    pub fn solids(&self) -> SolidIterator {
+        let explorer = ffi::top_exp::TopExp_Explorer_new(
+            &self.inner,
+            ffi::top_abs::TopAbs_ShapeEnum::TopAbs_SOLID,
+        );
+        SolidIterator { explorer }
+    }
+
+    /// Volume (via `BRepGProp::VolumeProperties` mass) of the closed solids in
+    /// this shape.
+    pub fn volume(&self) -> f64 {
+        let mut props = ffi::g_prop::GProps_new();
+        ffi::b_rep_g_prop::BRepGProp::VolumeProperties(&self.inner, props.pin_mut(), true, false, false);
+        props.Mass()
+    }
+
+    /// Whether `point` is strictly inside the solid (OCCT `TopAbs_IN`), using
+    /// `BRepClass3d_SolidClassifier`.
+    pub fn contains_point(&self, point: DVec3) -> bool {
+        let mut classifier =
+            ffi::b_rep_class3d::BRepClass3d_SolidClassifier_new(&self.inner);
+        classifier.pin_mut().Perform(&make_point(point), 1e-7);
+        classifier.State() == ffi::top_abs::TopAbs_State::TopAbs_IN
     }
 
     // TODO(bschwind) - Convert the return type to an iterator.

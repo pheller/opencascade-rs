@@ -25,10 +25,20 @@ mod inner {
         TopAbs_EXTERNAL,
     }
 
+    #[repr(u32)]
+    #[derive(Debug)]
+    pub enum TopAbs_State {
+        TopAbs_IN,
+        TopAbs_OUT,
+        TopAbs_ON,
+        TopAbs_UNKNOWN,
+    }
+
     unsafe extern "C++" {
         include!("opencascade-sys/include/top_abs.hxx");
 
         type TopAbs_Orientation;
         type TopAbs_ShapeEnum;
+        type TopAbs_State;
     }
 }
